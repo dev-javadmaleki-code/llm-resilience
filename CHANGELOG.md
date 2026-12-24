@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `docs/` engineering documentation set: ARCHITECTURE (two-layer overview
+  with Mermaid diagrams, failover/abort/determinism flows), DECISIONS
+  (12-entry log), TESTING (254-case inventory), BENCHMARKS (measured),
+  SECURITY (threat model), RESEARCH (retry storms, jitter, Retry-After,
+  idempotency, EMA).
+- `benchmarks/run.mjs` — tinybench suite over the public API with an
+  in-memory transport: full chat round trip ≈ 248k ops/s (≈4.3 µs of
+  reliability overhead per call), building blocks and pure functions
+  measured separately; `npm run bench`.
+- README: Mermaid architecture diagram and documentation index.
+
 ### Fixed
 
 - `createReliableClient`, the full error taxonomy, breaker/queue/budget

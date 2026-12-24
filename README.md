@@ -151,7 +151,24 @@ console.log(second.telemetry.map((t) => `${t.provider}#${t.attempt} ok=${t.ok}`)
 
 ## Architecture
 
-The resilience pipeline executed for every `complete()` call:
+Two layers: the primary `createReliableClient` orchestrator, and the low-level blocks it composes (which stay individually exported).
+
+```mermaid
+flowchart TB
+    CHAT["client.chat(request, { signal })"] --> VAL["validate"]
+    VAL --> ROUTE["Router<br/>weighted / latency-EMA / cost / fixed / round-robin<br/>+ exclusions (tried, breaker, queue)"]
+    GATES["retry gates:<br/>idempotency, retry budget, cost budget, deadline, backoff+jitter"] --> TICKET["CircuitBreaker<br/>admit / probe / cooldown"]
+    TICKET --> QUEUE["SemaphoreLimiter<br/>per-provider FIFO + priority"]
+    QUEUE --> ADAPT["adapter (OpenAI / Anthropic / Gemini)<br/>→ injectable Transport"]
+    ROUTE --> GATES
+    ADAPT -->|"retryable"| ROUTE
+    ADAPT -->|"success"| RESULT["ChatResult<br/>text, usage, cost, routing, attempts"]
+    ADAPT -->|"non-retryable / exhausted"| FAILED["AllDeploymentsFailedError<br/>per-deployment failures"]
+    EVENTS["telemetry events<br/>retry / fallback / cooldown / finished"] -.-> HANDLERS["optional handlers"]
+    ADAPT -.-> EVENTS
+```
+
+The same flow as an ASCII sketch (the v1 `ResilientClient` pipeline — the blocks underneath remain exported):
 
 ```
 complete(req, { signal })
@@ -520,6 +537,17 @@ export function openaiCompatProvider(name: string, baseUrl: string, apiKey: stri
 ```
 
 Wrapping an official SDK is the same shape: catch its typed errors, map them to `ProviderError` codes (`classifyHttpStatus` handles raw statuses), and rethrow. The resilience layer never needs to know the SDK exists. For streaming responses, compose with [strictstream](https://github.com/dev-javadmaleki-code/strictstream) (same portfolio): `llm-resilience` for the call, `strictstream` for the stream.
+
+## Documentation
+
+| Document                                     | Contents                                                                                         |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Two-layer system overview with Mermaid diagrams, failover/abort/determinism flows, module rules  |
+| [docs/DECISIONS.md](docs/DECISIONS.md)       | 12-entry numbered decision log (transport seam, budgets, fixed failover, abort race, EMA policy) |
+| [docs/TESTING.md](docs/TESTING.md)           | Test policy, 254-case suite inventory, invariants, coverage gates                                |
+| [docs/BENCHMARKS.md](docs/BENCHMARKS.md)     | Measured overhead of every reliability stage (`npm run bench`)                                   |
+| [docs/SECURITY.md](docs/SECURITY.md)         | Threat model: credentials, untrusted responses, signal hygiene, supply chain                     |
+| [docs/RESEARCH.md](docs/RESEARCH.md)         | Grounding: retry storms, jitter, Retry-After, idempotency classes, EMA routing                   |
 
 ## Roadmap
 
