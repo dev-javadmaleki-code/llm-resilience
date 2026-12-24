@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Optional LangChain.js adapter (`llm-resilience/langchain` subpath export):
+  `ReliableChatModel` extends `SimpleChatModel` from `@langchain/core` 1.x —
+  every `invoke`/`batch` call runs through the reliable client (failover,
+  breakers, queues, budgets), with message-role mapping, content-block
+  flattening, abort-signal propagation and idempotency defaults.
+  `@langchain/core` is an optional peer dependency; 9 adapter tests run
+  against the real interfaces with scripted transports.
+
+### Added
+
 - `docs/` engineering documentation set: ARCHITECTURE (two-layer overview
   with Mermaid diagrams, failover/abort/determinism flows), DECISIONS
   (12-entry log), TESTING (254-case inventory), BENCHMARKS (measured),

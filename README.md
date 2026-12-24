@@ -538,6 +538,41 @@ export function openaiCompatProvider(name: string, baseUrl: string, apiKey: stri
 
 Wrapping an official SDK is the same shape: catch its typed errors, map them to `ProviderError` codes (`classifyHttpStatus` handles raw statuses), and rethrow. The resilience layer never needs to know the SDK exists. For streaming responses, compose with [strictstream](https://github.com/dev-javadmaleki-code/strictstream) (same portfolio): `llm-resilience` for the call, `strictstream` for the stream.
 
+## LangChain.js adapter (optional)
+
+`llm-resilience` exposes an optional LangChain adapter as a subpath export:
+
+```bash
+npm install llm-resilience @langchain/core   # peer dependency, optional
+```
+
+```ts
+import { ReliableChatModel } from 'llm-resilience/langchain'
+
+const model = new ReliableChatModel({
+  config: {
+    deployments: [/* OpenAI-compatible, Anthropic, Gemini … */],
+    policies: { routing: { mode: 'weighted' }, breaker: { failureThreshold: 5 } },
+  },
+  requestDefaults: { idempotency: 'replayable', maxTokens: 512 },
+})
+
+// a normal LangChain chat model — with failover, breakers, queues, budgets
+const answer = await model.invoke('Why is the sky blue?')
+const chain = model.pipe(new StringOutputParser())
+```
+
+`HumanMessage` → `user`, `AIMessage` → `assistant`, `SystemMessage` → `system`;
+content blocks are flattened to text; tool-call messages are rejected fast
+(call the client directly for tool pipelines). Every `invoke`/`batch` call is
+routed by the reliable client, and `model.lastResult` carries the routing
+outcome (selected deployment, attempts, usage) for observability.
+
+The adapter is **optional**: `@langchain/core` is an optional peer dependency —
+installing `llm-resilience` without LangChain never loads the module. The
+adapter is tested (9 cases) against the real `@langchain/core` interfaces with
+scripted transports.
+
 ## Documentation
 
 | Document                                     | Contents                                                                                         |
