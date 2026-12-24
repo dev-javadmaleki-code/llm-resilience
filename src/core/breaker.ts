@@ -202,7 +202,11 @@ export class CircuitBreaker {
     return { requests, failures, successes, failureRate: requests === 0 ? 0 : failures / requests }
   }
 
-  private transition(to: BreakerState, reason: BreakerStateChangeEvent['reason'], now: number): void {
+  private transition(
+    to: BreakerState,
+    reason: BreakerStateChangeEvent['reason'],
+    now: number
+  ): void {
     const from = this.state
     if (from === to) return
     this.state = to

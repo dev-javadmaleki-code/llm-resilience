@@ -17,7 +17,7 @@
  *   retry multiplication: N deployments x M attempts can otherwise turn one
  *   upstream incident into a retry storm.
  */
-import type { BudgetSnapshot, ChatUsage, CostTable } from './types.js'
+import type { ChatUsage, CostTable } from './types.js'
 import type { TimeSource } from './time.js'
 
 export class CostBudget {
@@ -98,7 +98,12 @@ export class RetryBudget {
   } {
     const start = Math.floor(now / this.config.windowMs) * this.config.windowMs
     if (start !== this.windowStart) {
-      return { windowStart: start, windowMs: this.config.windowMs, maxRetries: this.config.maxRetries, used: 0 }
+      return {
+        windowStart: start,
+        windowMs: this.config.windowMs,
+        maxRetries: this.config.maxRetries,
+        used: 0,
+      }
     }
     return {
       windowStart: this.windowStart,

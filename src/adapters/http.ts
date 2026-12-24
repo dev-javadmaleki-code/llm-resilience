@@ -87,11 +87,7 @@ export function httpErrorFromResponse(
   }
   const summary = summarizeBody(body)
   if (isRetryableStatus(status, retryableStatuses)) {
-    return new RetryableHttpError(
-      `provider error (HTTP ${status})${summary}`,
-      status,
-      body
-    )
+    return new RetryableHttpError(`provider error (HTTP ${status})${summary}`, status, body)
   }
   return new ProviderHttpError(`provider error (HTTP ${status})${summary}`, status, body)
 }
@@ -151,19 +147,45 @@ export interface JsonCallResult {
   retryAfterHeader: string | null
 }
 
-/** POST JSON through a transport and collect status + body + Retry-After. */
+/**
+ * POST JSON through a transport and collect status + body + Retry-After.
+ *
+ * The transport call is raced against the abort signal: transports are
+ * user-injectable and may ignore the signal (a fetch wrapper, a test mock),
+ * so a never-settling transport must not hold the caller hostage. When the
+ * signal fires, the promise rejects immediately with {@link RequestAbortedError}
+ * and the abandoned transport call is left to settle detached.
+ */
 export async function postJson(
   transport: Transport,
   request: { url: string; headers: Record<string, string>; body: string; signal: AbortSignal }
 ): Promise<JsonCallResult> {
   let response
   try {
-    response = await transport({
+    const call = transport({
       url: request.url,
       method: 'POST',
       headers: request.headers,
       body: request.body,
       signal: request.signal,
+    })
+    const signal = request.signal
+    if (signal.aborted) {
+      throw new RequestAbortedError('aborted before request')
+    }
+    response = await new Promise<Awaited<typeof call>>((resolve, reject) => {
+      const onAbort = () => reject(new RequestAbortedError('aborted during request'))
+      signal.addEventListener('abort', onAbort, { once: true })
+      call.then(
+        (value) => {
+          signal.removeEventListener('abort', onAbort)
+          resolve(value)
+        },
+        (error) => {
+          signal.removeEventListener('abort', onAbort)
+          reject(error)
+        }
+      )
     })
   } catch (cause) {
     throw classifyTransportError(cause)

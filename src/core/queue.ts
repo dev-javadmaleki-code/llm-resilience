@@ -18,7 +18,12 @@
  * - a waiter can be cancelled (caller `AbortSignal`) or expire
  *   (`queueTimeoutMs`), which removes it from the queue and rejects it.
  */
-import { ClientClosedError, QueueOverflowError, RequestAbortedError, TimeoutError } from './errors.js'
+import {
+  ClientClosedError,
+  QueueOverflowError,
+  RequestAbortedError,
+  TimeoutError,
+} from './errors.js'
 import type { QueueSnapshot } from './types.js'
 import type { TimeSource } from './time.js'
 

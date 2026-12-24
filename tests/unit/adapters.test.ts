@@ -15,7 +15,9 @@ import {
 
 /** Captured requests let tests assert exact wire formats — offline. */
 function capturingTransport(
-  handler: (request: TransportRequest) => Promise<Parameters<typeof toResponse>[0]> | Parameters<typeof toResponse>[0]
+  handler: (
+    request: TransportRequest
+  ) => Promise<Parameters<typeof toResponse>[0]> | Parameters<typeof toResponse>[0]
 ) {
   const requests: TransportRequest[] = []
   const transport = async (request: TransportRequest) => {
@@ -102,7 +104,10 @@ describe('openai adapter', () => {
   })
 
   it('raises a protocol error when choices[0].message.content is not a string', async () => {
-    const capture = capturingTransport(() => ({ status: 200, body: '{"choices":[{"message":{"content":null}}]}' }))
+    const capture = capturingTransport(() => ({
+      status: 200,
+      body: '{"choices":[{"message":{"content":null}}]}',
+    }))
     const adapter = createOpenAIAdapter({ transport: capture.transport })
     await expect(adapter.execute(request, openaiDeployment, signal)).rejects.toThrow(
       /choices\[0\].message.content/
@@ -123,7 +128,11 @@ describe('openai adapter', () => {
   it('trailing slash in baseUrl does not produce double slashes', async () => {
     const capture = capturingTransport(() => openAiText('ok'))
     const adapter = createOpenAIAdapter({ transport: capture.transport })
-    await adapter.execute(request, { ...openaiDeployment, baseUrl: 'https://api.openai.com/v1/' }, signal)
+    await adapter.execute(
+      request,
+      { ...openaiDeployment, baseUrl: 'https://api.openai.com/v1/' },
+      signal
+    )
     expect(capture.requests[0]?.url).toBe('https://api.openai.com/v1/chat/completions')
   })
 })

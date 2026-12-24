@@ -4,16 +4,9 @@ import {
   createReliableClient,
   ProviderHttpError,
   RequestAbortedError,
-  RetryableHttpError,
 } from '../../src/index.js'
-import type { TelemetryEvent, Transport, TransportRequest } from '../../src/index.js'
-import {
-  deployment,
-  openAiText,
-  providerError,
-  sequence,
-  toResponse,
-} from '../fixtures/transports.js'
+import type { RetryEvent, TelemetryEvent, Transport, TransportRequest } from '../../src/index.js'
+import { deployment, openAiText, providerError, toResponse } from '../fixtures/transports.js'
 
 /**
  * End-to-end call flows with scripted transports. Fake timers drive backoff
@@ -230,7 +223,7 @@ describe('failover integration', () => {
       error: { code: 'provider_http_non_retryable', status: 400 },
     })
     // The 400 did not poison the breaker (client error, not provider health).
-    expect(client.breakerSnapshot()['openai-primary'].state).toBe('closed')
+    expect(client.breakerSnapshot()['openai-primary']?.state).toBe('closed')
   })
 
   it('fails over when a provider queue is saturated (provider isolation)', async () => {
@@ -268,7 +261,7 @@ describe('failover integration', () => {
     const first = await firstCall
     expect(first.text).toBe('primary after long wait')
     const queueSnapshot = client.queueSnapshot()
-    expect(queueSnapshot['openai'].totalRejected).toBe(1)
+    expect(queueSnapshot['openai']?.totalRejected).toBe(1)
   })
 
   it('opens a breaker after repeated failures and cools the deployment down', async () => {
@@ -298,7 +291,7 @@ describe('failover integration', () => {
     // Call 3: round-robin returns to primary — second failure opens breaker.
     const third = await client.chat(userRequest, { idempotency: 'safe' })
     expect(third.deploymentId).toBe('openai-backup')
-    expect(client.breakerSnapshot()['openai-primary'].state).toBe('open')
+    expect(client.breakerSnapshot()['openai-primary']?.state).toBe('open')
     expect(events).toHaveLength(1)
     expect(events[0]).toMatchObject({
       type: 'cooldown',
@@ -366,13 +359,13 @@ describe('failover integration', () => {
     const failure = await queued.catch((e) => e)
     expect(failure).toBeInstanceOf(RequestAbortedError)
     expect(failure.message).toContain('queued')
-    expect(client.queueSnapshot().openai.totalAborts).toBe(1)
+    expect(client.queueSnapshot().openai?.totalAborts).toBe(1)
     gate.resolve()
     expect((await first).text).toBe('done')
   })
 
   it('classifies 429 with Retry-After as a rate limit and honors the hint', async () => {
-    const events: TelemetryEvent[] = []
+    const retries: RetryEvent[] = []
     let responses = 0
     const client = createReliableClient({
       deployments: [deployment.openaiPrimary],
@@ -380,7 +373,7 @@ describe('failover integration', () => {
         retry: { maxAttempts: 2, maxAttemptsPerDeployment: 2, initialDelayMs: 500, jitter: 'none' },
         telemetry: {
           onRetry: (event) => {
-            if (event.type === 'retry') events.push(event)
+            if (event.type === 'retry') retries.push(event)
           },
         },
       },
@@ -393,10 +386,14 @@ describe('failover integration', () => {
         )
       },
     })
-    const result = await client.chat(userRequest, { idempotency: 'safe' })
+    // Fake timers own the clock: advance through the Retry-After sleep while
+    // the call is in flight, then collect the retried result.
+    const call = client.chat(userRequest, { idempotency: 'safe' })
+    await vi.advanceTimersByTimeAsync(2_000)
+    const result = await call
     expect(result).toMatchObject({ text: 'after rate limit', attempts: 2 })
     // Server asked for 2 seconds: the engine slept exactly 2000ms (not 500).
-    const retry = events[0]
+    const retry = retries[0]
     expect(retry).toMatchObject({
       type: 'retry',
       nextDelayMs: 2_000,
@@ -422,7 +419,7 @@ describe('failover integration', () => {
     const result = await client.chat(userRequest, { idempotency: 'safe' })
     expect(result).toMatchObject({ text: 'network is fine here', attempts: 2 })
     // The network failure counted as a breaker failure for the primary.
-    expect(client.breakerSnapshot()['openai-primary'].failures).toBe(1)
+    expect(client.breakerSnapshot()['openai-primary']?.failures).toBe(1)
   })
 
   it('surfaces HTTP 529 (provider overloaded) as retryable', async () => {
@@ -457,6 +454,6 @@ describe('failover integration', () => {
     await vi.advanceTimersByTimeAsync(600)
     const result = await call
     expect(result).toMatchObject({ text: 'fast this time', attempts: 2 })
-    expect(client.breakerSnapshot()['openai-primary'].failures).toBe(1)
+    expect(client.breakerSnapshot()['openai-primary']?.failures).toBe(1)
   })
 })

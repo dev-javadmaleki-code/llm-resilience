@@ -18,12 +18,7 @@
 import type { RoutingExplanation } from './types.js'
 
 export type ExpirationReason =
-  | 'max-attempts'
-  | 'no-eligible'
-  | 'retry-budget'
-  | 'idempotency'
-  | 'deadline'
-  | 'non-retryable'
+  'max-attempts' | 'no-eligible' | 'retry-budget' | 'idempotency' | 'deadline' | 'non-retryable'
 
 /** Failure record for one deployment within a logical call. */
 export interface DeploymentFailure {

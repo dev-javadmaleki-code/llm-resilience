@@ -33,7 +33,9 @@ describe('SemaphoreLimiter', () => {
     vi.useRealTimers()
   })
 
-  const makeLimiter = (overrides: Partial<ConstructorParameters<typeof SemaphoreLimiter>[1]> = {}) =>
+  const makeLimiter = (
+    overrides: Partial<ConstructorParameters<typeof SemaphoreLimiter>[1]> = {}
+  ) =>
     new SemaphoreLimiter('openai', {
       concurrency: 1,
       capacity: 10,
@@ -134,9 +136,9 @@ describe('SemaphoreLimiter', () => {
     const limiter = makeLimiter()
     const controller = new AbortController()
     controller.abort()
-    await expect(limiter.run(neverEndingTask, { signal: controller.signal })).rejects.toBeInstanceOf(
-      RequestAbortedError
-    )
+    await expect(
+      limiter.run(neverEndingTask, { signal: controller.signal })
+    ).rejects.toBeInstanceOf(RequestAbortedError)
   })
 
   it('serves waiting tasks by priority (lower number = higher priority)', async () => {

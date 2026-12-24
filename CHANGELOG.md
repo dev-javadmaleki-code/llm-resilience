@@ -5,6 +5,33 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- `createReliableClient`, the full error taxonomy, breaker/queue/budget
+  machinery and the provider adapters are now exported from the package root —
+  the reliable client was previously unreachable through the public API (its
+  8 test suites could not even import it), which is why 120 tests failed.
+- Fixed routing now fails over to the next eligible deployment when the pinned
+  one is unavailable (queue saturated, breaker open, attempt budget spent) —
+  provider isolation instead of an immediate `AllDeploymentsFailedError`.
+- `postJson` races the transport call against the abort signal: an injected
+  transport that ignores the signal can no longer hold a call hostage (user
+  aborts and attempt timeouts now always surface promptly).
+- Removed unused imports (`AdapterResult`, `BudgetSnapshot`) and dead
+  variables flagged by ESLint; snapshots test pins routing deterministically
+  (the default weighted routing with `Math.random` made it flaky).
+
+### Added
+
+- 254 vitest cases green across all 15 suites (unit, integration, fake-timer
+  driven failover flows); whole-tree coverage 93.9/87.3/96.1/94.9.
+- Low-level exports renamed at the surface for clarity: the manual
+  `canExecute`-style breaker is `ManualCircuitBreaker` and `withTimeout`'s
+  error is `OperationTimeoutError` (the orchestrator-integrated `CircuitBreaker`
+  and the retryable `TimeoutError` keep the canonical names).
+
 ## [0.1.0] — 2026-12-23
 
 Initial release.

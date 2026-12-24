@@ -16,7 +16,7 @@
 import { ProviderProtocolError } from '../core/errors.js'
 import { httpErrorFromResponse, parseJsonBody, postJson } from './http.js'
 import { fetchTransport } from './transport.js'
-import type { AdapterOptions, AdapterResult, ProviderAdapter } from './types.js'
+import type { AdapterOptions, ProviderAdapter } from './types.js'
 import { joinUrl } from './types.js'
 import type { ClassificationOptions } from './http.js'
 
@@ -77,11 +77,11 @@ export function createGeminiAdapter(options: AdapterOptions = {}): ProviderAdapt
       const candidate = parsed.candidates?.[0]
       const parts = candidate?.content?.parts
       if (!Array.isArray(parts)) {
-        throw new ProviderProtocolError('gemini: expected candidates[0].content.parts to be an array')
+        throw new ProviderProtocolError(
+          'gemini: expected candidates[0].content.parts to be an array'
+        )
       }
-      const text = parts
-        .map((part) => (typeof part.text === 'string' ? part.text : ''))
-        .join('')
+      const text = parts.map((part) => (typeof part.text === 'string' ? part.text : '')).join('')
       const inputTokens = numberOrUndefined(parsed.usageMetadata?.promptTokenCount)
       const outputTokens = numberOrUndefined(parsed.usageMetadata?.candidatesTokenCount)
       const usage =

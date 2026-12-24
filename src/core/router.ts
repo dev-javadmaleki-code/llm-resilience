@@ -92,10 +92,7 @@ export class Router {
    * they must not be used (already tried, queue overflow, cooldown...).
    * Returns `null` when no eligible candidate remains.
    */
-  select(
-    exclude: ReadonlyMap<string, string>,
-    modeOverride?: RoutingMode
-  ): RouterSelection | null {
+  select(exclude: ReadonlyMap<string, string>, modeOverride?: RoutingMode): RouterSelection | null {
     const mode = modeOverride ?? this.deps.policy.mode
     const eligible = this.eligibleDeployments(exclude)
     if (eligible.length === 0) {
@@ -173,11 +170,17 @@ export class Router {
         return (
           `cost: selected "${picked.id}" with the lowest estimated cost ` +
           `(${formatUnits(cost)} for a typical call)` +
-          (withoutTable > 0 ? `; ${withoutTable} deployment(s) without a cost table ranked last` : '')
+          (withoutTable > 0
+            ? `; ${withoutTable} deployment(s) without a cost table ranked last`
+            : '')
         )
       }
-      case 'fixed':
-        return `fixed: pinned deployment "${picked.id}"`
+      case 'fixed': {
+        const pin = this.deps.policy.pinDeploymentId
+        return picked.id === pin
+          ? `fixed: pinned deployment "${picked.id}"`
+          : `fixed: pinned deployment "${pin ?? '?'}" is not eligible, failed over to "${picked.id}"`
+      }
       case 'round-robin':
         return `round-robin: selected "${picked.id}" (next cursor index ${this.cursor})`
     }
@@ -193,7 +196,10 @@ export class Router {
       case 'weighted':
         return this.pickWeighted(eligible)
       case 'latency':
-        return this.pickByScore(eligible, (d) => this.emaLatency(d.id) ?? this.deps.policy.initialLatencyMs)
+        return this.pickByScore(
+          eligible,
+          (d) => this.emaLatency(d.id) ?? this.deps.policy.initialLatencyMs
+        )
       case 'cost':
         return this.pickByScore(eligible, (d) => {
           const cost = d.cost === null ? null : this.typicalCost(d)
@@ -201,7 +207,11 @@ export class Router {
         })
       case 'fixed': {
         const pinned = eligible.find((d) => d.id === this.deps.policy.pinDeploymentId)
-        return pinned ?? null
+        if (pinned !== undefined) return pinned
+        // Provider isolation: the pinned deployment is excluded (queue
+        // saturated, breaker open, attempt budget spent), but unrelated
+        // deployments can still serve the call — fail over in configured order.
+        return eligible[0] ?? null
       }
       case 'round-robin': {
         const start = this.cursor % this.deps.deployments.length

@@ -56,7 +56,8 @@ describe('client configuration validation', () => {
 
   it('validates cost tables', () => {
     expectInvalid(
-      (c) => void (c.deployments[0]!.cost = { inputPerMillionTokens: -1, outputPerMillionTokens: 1 }),
+      (c) =>
+        void (c.deployments[0]!.cost = { inputPerMillionTokens: -1, outputPerMillionTokens: 1 }),
       /cost table/
     )
     expectInvalid(
@@ -74,7 +75,10 @@ describe('client configuration validation', () => {
     expectInvalid((c) => void (c.policies = { routing: { mode: 'random' as never } }), /mode/)
     expectInvalid((c) => void (c.policies = { routing: { latencyAlpha: 0 } }), /latencyAlpha/)
     expectInvalid((c) => void (c.policies = { routing: { latencyAlpha: 1.5 } }), /latencyAlpha/)
-    expectInvalid((c) => void (c.policies = { routing: { initialLatencyMs: -1 } }), /initialLatencyMs/)
+    expectInvalid(
+      (c) => void (c.policies = { routing: { initialLatencyMs: -1 } }),
+      /initialLatencyMs/
+    )
     expectInvalid(
       (c) => void (c.policies = { routing: { pinDeploymentId: 'missing' } }),
       /pinDeploymentId/
@@ -93,10 +97,19 @@ describe('client configuration validation', () => {
       (c) => void (c.policies = { retry: { initialDelayMs: 500, maxDelayMs: 100 } }),
       /maxDelayMs must be >= initialDelayMs/
     )
-    expectInvalid((c) => void (c.policies = { retry: { backoffMultiplier: 0.5 } }), /backoffMultiplier/)
+    expectInvalid(
+      (c) => void (c.policies = { retry: { backoffMultiplier: 0.5 } }),
+      /backoffMultiplier/
+    )
     expectInvalid((c) => void (c.policies = { retry: { jitter: 'lots' as never } }), /jitter/)
-    expectInvalid((c) => void (c.policies = { retry: { retryableStatuses: [200] } }), /retryableStatuses/)
-    expectInvalid((c) => void (c.policies = { retry: { retryableStatuses: 'nope' as never } }), /retryableStatuses/)
+    expectInvalid(
+      (c) => void (c.policies = { retry: { retryableStatuses: [200] } }),
+      /retryableStatuses/
+    )
+    expectInvalid(
+      (c) => void (c.policies = { retry: { retryableStatuses: 'nope' as never } }),
+      /retryableStatuses/
+    )
     expectInvalid((c) => void (c.policies = { retry: { maxRetryAfterMs: -1 } }), /maxRetryAfterMs/)
     expectInvalid((c) => void (c.policies = { retry: { deadlineMs: 0 } }), /deadlineMs/)
   })
@@ -106,9 +119,15 @@ describe('client configuration validation', () => {
       (c) => void (c.policies = { breaker: { failureRateThreshold: 1.5 } }),
       /failureRateThreshold/
     )
-    expectInvalid((c) => void (c.policies = { breaker: { minimumThroughput: 0 } }), /minimumThroughput/)
+    expectInvalid(
+      (c) => void (c.policies = { breaker: { minimumThroughput: 0 } }),
+      /minimumThroughput/
+    )
     expectInvalid((c) => void (c.policies = { breaker: { rollingWindowMs: 0 } }), /rollingWindowMs/)
-    expectInvalid((c) => void (c.policies = { breaker: { recoveryTimeoutMs: -1 } }), /recoveryTimeoutMs/)
+    expectInvalid(
+      (c) => void (c.policies = { breaker: { recoveryTimeoutMs: -1 } }),
+      /recoveryTimeoutMs/
+    )
     expectInvalid(
       (c) => void (c.policies = { breaker: { halfOpenMaxConcurrentProbes: 0 } }),
       /halfOpenMaxConcurrentProbes/
@@ -132,7 +151,10 @@ describe('client configuration validation', () => {
       (c) => void (c.policies = { budget: { cost: { limitUnits: 1, windowMs: 0 } } }),
       /cost.*windowMs/
     )
-    expectInvalid((c) => void (c.policies = { budget: { retry: { maxRetries: -1 } } }), /maxRetries/)
+    expectInvalid(
+      (c) => void (c.policies = { budget: { retry: { maxRetries: -1 } } }),
+      /maxRetries/
+    )
     expectInvalid(
       (c) => void (c.policies = { budget: { retry: { maxRetries: 1, windowMs: 0 } } }),
       /retry.*windowMs/
@@ -156,19 +178,19 @@ describe('chat request validation', () => {
   it('rejects empty and malformed message lists', async () => {
     const c = client()
     await expect(c.chat({ messages: [] })).rejects.toThrow(/messages/)
-    await expect(
-      c.chat({ messages: [{ role: 'robot' as never, content: 'x' }] })
-    ).rejects.toThrow(/role/)
-    await expect(
-      c.chat({ messages: [{ role: 'user', content: 5 as never }] })
-    ).rejects.toThrow(/content/)
+    await expect(c.chat({ messages: [{ role: 'robot' as never, content: 'x' }] })).rejects.toThrow(
+      /role/
+    )
+    await expect(c.chat({ messages: [{ role: 'user', content: 5 as never }] })).rejects.toThrow(
+      /content/
+    )
   })
 
   it('rejects out-of-range maxTokens and temperature', async () => {
     const c = client()
-    await expect(c.chat({ messages: [{ role: 'user', content: 'x' }], maxTokens: 0 })).rejects.toThrow(
-      /maxTokens/
-    )
+    await expect(
+      c.chat({ messages: [{ role: 'user', content: 'x' }], maxTokens: 0 })
+    ).rejects.toThrow(/maxTokens/)
     await expect(
       c.chat({ messages: [{ role: 'user', content: 'x' }], temperature: 3 })
     ).rejects.toThrow(/temperature/)
@@ -199,6 +221,10 @@ describe('client surface', () => {
     const client = createReliableClient({
       deployments: [deployment.openaiPrimary, deployment.gemini],
       policies: {
+        // Pin the call to the openai-shaped mock — default weighted routing
+        // would randomly pick the gemini deployment (RNG defaults to
+        // Math.random), whose adapter cannot parse an openai-shaped body.
+        routing: { mode: 'fixed', pinDeploymentId: 'openai-primary' },
         budget: { cost: { limitUnits: 1_000, windowMs: 60_000 } },
         queue: { providers: { openai: { concurrency: 2 } } },
       },
@@ -224,7 +250,9 @@ describe('client surface', () => {
       transport: async () => toResponse(openAiText('ok')),
     })
     client.close()
-    await expect(client.chat({ messages: [{ role: 'user', content: 'hi' }] })).rejects.toMatchObject({
+    await expect(
+      client.chat({ messages: [{ role: 'user', content: 'hi' }] })
+    ).rejects.toMatchObject({
       code: 'client_closed',
     })
   })

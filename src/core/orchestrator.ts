@@ -109,11 +109,16 @@ export function validateClientConfig(config: ReliableClientConfig): void {
   )
   const ids = new Set<string>()
   for (const deployment of config.deployments) {
-    assert(typeof deployment.id === 'string' && deployment.id !== '', 'deployment.id must be a non-empty string')
+    assert(
+      typeof deployment.id === 'string' && deployment.id !== '',
+      'deployment.id must be a non-empty string'
+    )
     assert(!ids.has(deployment.id), `duplicate deployment id "${deployment.id}"`)
     ids.add(deployment.id)
     assert(
-      deployment.adapter === 'openai' || deployment.adapter === 'anthropic' || deployment.adapter === 'gemini',
+      deployment.adapter === 'openai' ||
+        deployment.adapter === 'anthropic' ||
+        deployment.adapter === 'gemini',
       `deployment "${deployment.id}": adapter must be "openai", "anthropic" or "gemini"`
     )
     assert(
@@ -124,8 +129,14 @@ export function validateClientConfig(config: ReliableClientConfig): void {
       typeof deployment.baseUrl === 'string' && /^https?:\/\//.test(deployment.baseUrl),
       `deployment "${deployment.id}": baseUrl must be an http(s) URL`
     )
-    assert(typeof deployment.model === 'string' && deployment.model !== '', `deployment "${deployment.id}": model must be a non-empty string`)
-    assert(typeof deployment.apiKey === 'string', `deployment "${deployment.id}": apiKey must be a string (may be empty for keyless gateways)`)
+    assert(
+      typeof deployment.model === 'string' && deployment.model !== '',
+      `deployment "${deployment.id}": model must be a non-empty string`
+    )
+    assert(
+      typeof deployment.apiKey === 'string',
+      `deployment "${deployment.id}": apiKey must be a string (may be empty for keyless gateways)`
+    )
     if (deployment.weight !== undefined) {
       assert(deployment.weight >= 0, `deployment "${deployment.id}": weight must be >= 0`)
     }
@@ -139,10 +150,16 @@ export function validateClientConfig(config: ReliableClientConfig): void {
         `deployment "${deployment.id}": cost table values must be >= 0`
       )
       if (cost.typicalInputTokens !== undefined) {
-        assert(cost.typicalInputTokens >= 0, `deployment "${deployment.id}": typicalInputTokens must be >= 0`)
+        assert(
+          cost.typicalInputTokens >= 0,
+          `deployment "${deployment.id}": typicalInputTokens must be >= 0`
+        )
       }
       if (cost.typicalOutputTokens !== undefined) {
-        assert(cost.typicalOutputTokens >= 0, `deployment "${deployment.id}": typicalOutputTokens must be >= 0`)
+        assert(
+          cost.typicalOutputTokens >= 0,
+          `deployment "${deployment.id}": typicalOutputTokens must be >= 0`
+        )
       }
     }
   }
@@ -150,35 +167,59 @@ export function validateClientConfig(config: ReliableClientConfig): void {
   const policies = config.policies ?? {}
   const routing = policies.routing ?? {}
   const validModes: RoutingMode[] = ['weighted', 'latency', 'cost', 'fixed', 'round-robin']
-  assert(validModes.includes(routing.mode ?? 'weighted'), `policies.routing.mode must be one of ${validModes.join(', ')}`)
+  assert(
+    validModes.includes(routing.mode ?? 'weighted'),
+    `policies.routing.mode must be one of ${validModes.join(', ')}`
+  )
   if (routing.latencyAlpha !== undefined) {
-    assert(routing.latencyAlpha > 0 && routing.latencyAlpha <= 1, 'policies.routing.latencyAlpha must be in (0, 1]')
+    assert(
+      routing.latencyAlpha > 0 && routing.latencyAlpha <= 1,
+      'policies.routing.latencyAlpha must be in (0, 1]'
+    )
   }
   if (routing.initialLatencyMs !== undefined) {
     assert(routing.initialLatencyMs >= 0, 'policies.routing.initialLatencyMs must be >= 0')
   }
   if (routing.pinDeploymentId !== undefined) {
-    assert(ids.has(routing.pinDeploymentId), `policies.routing.pinDeploymentId "${routing.pinDeploymentId}" is not a configured deployment`)
+    assert(
+      ids.has(routing.pinDeploymentId),
+      `policies.routing.pinDeploymentId "${routing.pinDeploymentId}" is not a configured deployment`
+    )
   }
 
   const retry = policies.retry ?? {}
-  if (retry.maxAttempts !== undefined) assert(retry.maxAttempts >= 1, 'policies.retry.maxAttempts must be >= 1')
+  if (retry.maxAttempts !== undefined)
+    assert(retry.maxAttempts >= 1, 'policies.retry.maxAttempts must be >= 1')
   if (retry.maxAttemptsPerDeployment !== undefined) {
-    assert(retry.maxAttemptsPerDeployment >= 1, 'policies.retry.maxAttemptsPerDeployment must be >= 1')
+    assert(
+      retry.maxAttemptsPerDeployment >= 1,
+      'policies.retry.maxAttemptsPerDeployment must be >= 1'
+    )
   }
-  if (retry.initialDelayMs !== undefined) assert(retry.initialDelayMs >= 0, 'policies.retry.initialDelayMs must be >= 0')
-  if (retry.maxDelayMs !== undefined) assert(retry.maxDelayMs >= 0, 'policies.retry.maxDelayMs must be >= 0')
+  if (retry.initialDelayMs !== undefined)
+    assert(retry.initialDelayMs >= 0, 'policies.retry.initialDelayMs must be >= 0')
+  if (retry.maxDelayMs !== undefined)
+    assert(retry.maxDelayMs >= 0, 'policies.retry.maxDelayMs must be >= 0')
   if (retry.initialDelayMs !== undefined && retry.maxDelayMs !== undefined) {
-    assert(retry.maxDelayMs >= retry.initialDelayMs, 'policies.retry.maxDelayMs must be >= initialDelayMs')
+    assert(
+      retry.maxDelayMs >= retry.initialDelayMs,
+      'policies.retry.maxDelayMs must be >= initialDelayMs'
+    )
   }
   if (retry.backoffMultiplier !== undefined) {
     assert(retry.backoffMultiplier >= 1, 'policies.retry.backoffMultiplier must be >= 1')
   }
   if (retry.jitter !== undefined) {
-    assert(['full', 'equal', 'none'].includes(retry.jitter), 'policies.retry.jitter must be "full", "equal" or "none"')
+    assert(
+      ['full', 'equal', 'none'].includes(retry.jitter),
+      'policies.retry.jitter must be "full", "equal" or "none"'
+    )
   }
   if (retry.retryableStatuses !== undefined) {
-    assert(Array.isArray(retry.retryableStatuses), 'policies.retry.retryableStatuses must be an array')
+    assert(
+      Array.isArray(retry.retryableStatuses),
+      'policies.retry.retryableStatuses must be an array'
+    )
     for (const status of retry.retryableStatuses) {
       assert(
         Number.isInteger(status) && status >= 400 && status <= 599,
@@ -186,18 +227,29 @@ export function validateClientConfig(config: ReliableClientConfig): void {
       )
     }
   }
-  if (retry.maxRetryAfterMs !== undefined) assert(retry.maxRetryAfterMs >= 0, 'policies.retry.maxRetryAfterMs must be >= 0')
-  if (retry.deadlineMs !== undefined) assert(retry.deadlineMs > 0, 'policies.retry.deadlineMs must be > 0')
+  if (retry.maxRetryAfterMs !== undefined)
+    assert(retry.maxRetryAfterMs >= 0, 'policies.retry.maxRetryAfterMs must be >= 0')
+  if (retry.deadlineMs !== undefined)
+    assert(retry.deadlineMs > 0, 'policies.retry.deadlineMs must be > 0')
 
   const breaker = policies.breaker ?? {}
   if (breaker.failureRateThreshold !== undefined) {
-    assert(breaker.failureRateThreshold >= 0 && breaker.failureRateThreshold <= 1, 'policies.breaker.failureRateThreshold must be in [0, 1]')
+    assert(
+      breaker.failureRateThreshold >= 0 && breaker.failureRateThreshold <= 1,
+      'policies.breaker.failureRateThreshold must be in [0, 1]'
+    )
   }
-  if (breaker.minimumThroughput !== undefined) assert(breaker.minimumThroughput >= 1, 'policies.breaker.minimumThroughput must be >= 1')
-  if (breaker.rollingWindowMs !== undefined) assert(breaker.rollingWindowMs > 0, 'policies.breaker.rollingWindowMs must be > 0')
-  if (breaker.recoveryTimeoutMs !== undefined) assert(breaker.recoveryTimeoutMs >= 0, 'policies.breaker.recoveryTimeoutMs must be >= 0')
+  if (breaker.minimumThroughput !== undefined)
+    assert(breaker.minimumThroughput >= 1, 'policies.breaker.minimumThroughput must be >= 1')
+  if (breaker.rollingWindowMs !== undefined)
+    assert(breaker.rollingWindowMs > 0, 'policies.breaker.rollingWindowMs must be > 0')
+  if (breaker.recoveryTimeoutMs !== undefined)
+    assert(breaker.recoveryTimeoutMs >= 0, 'policies.breaker.recoveryTimeoutMs must be >= 0')
   if (breaker.halfOpenMaxConcurrentProbes !== undefined) {
-    assert(breaker.halfOpenMaxConcurrentProbes >= 1, 'policies.breaker.halfOpenMaxConcurrentProbes must be >= 1')
+    assert(
+      breaker.halfOpenMaxConcurrentProbes >= 1,
+      'policies.breaker.halfOpenMaxConcurrentProbes must be >= 1'
+    )
   }
 
   const queue = policies.queue ?? {}
@@ -209,11 +261,17 @@ export function validateClientConfig(config: ReliableClientConfig): void {
   const budget = policies.budget ?? {}
   if (budget.cost !== undefined) {
     assert(budget.cost.limitUnits >= 0, 'policies.budget.cost.limitUnits must be >= 0')
-    assert(budget.cost.windowMs === undefined || budget.cost.windowMs > 0, 'policies.budget.cost.windowMs must be > 0')
+    assert(
+      budget.cost.windowMs === undefined || budget.cost.windowMs > 0,
+      'policies.budget.cost.windowMs must be > 0'
+    )
   }
   if (budget.retry !== undefined) {
     assert(budget.retry.maxRetries >= 0, 'policies.budget.retry.maxRetries must be >= 0')
-    assert(budget.retry.windowMs === undefined || budget.retry.windowMs > 0, 'policies.budget.retry.windowMs must be > 0')
+    assert(
+      budget.retry.windowMs === undefined || budget.retry.windowMs > 0,
+      'policies.budget.retry.windowMs must be > 0'
+    )
   }
 
   if (policies.attemptTimeoutMs !== undefined) {
@@ -222,14 +280,20 @@ export function validateClientConfig(config: ReliableClientConfig): void {
 }
 
 function validateQueueConfig(config: QueuePolicy, at: string): void {
-  if (config.concurrency !== undefined) assert(config.concurrency >= 1, `${at}.concurrency must be >= 1`)
+  if (config.concurrency !== undefined)
+    assert(config.concurrency >= 1, `${at}.concurrency must be >= 1`)
   if (config.capacity !== undefined) assert(config.capacity >= 0, `${at}.capacity must be >= 0`)
-  if (config.queueTimeoutMs !== undefined) assert(config.queueTimeoutMs > 0, `${at}.queueTimeoutMs must be > 0`)
-  if (config.agingStepMs !== undefined) assert(config.agingStepMs > 0, `${at}.agingStepMs must be > 0`)
+  if (config.queueTimeoutMs !== undefined)
+    assert(config.queueTimeoutMs > 0, `${at}.queueTimeoutMs must be > 0`)
+  if (config.agingStepMs !== undefined)
+    assert(config.agingStepMs > 0, `${at}.agingStepMs must be > 0`)
 }
 
 function validateChatRequest(request: ChatRequest): void {
-  assert(Array.isArray(request.messages) && request.messages.length > 0, 'request.messages must be a non-empty array')
+  assert(
+    Array.isArray(request.messages) && request.messages.length > 0,
+    'request.messages must be a non-empty array'
+  )
   for (const message of request.messages) {
     assert(
       message.role === 'system' || message.role === 'user' || message.role === 'assistant',
@@ -237,9 +301,13 @@ function validateChatRequest(request: ChatRequest): void {
     )
     assert(typeof message.content === 'string', 'request.messages: content must be a string')
   }
-  if (request.maxTokens !== undefined) assert(request.maxTokens >= 1, 'request.maxTokens must be >= 1')
+  if (request.maxTokens !== undefined)
+    assert(request.maxTokens >= 1, 'request.maxTokens must be >= 1')
   if (request.temperature !== undefined) {
-    assert(request.temperature >= 0 && request.temperature <= 2, 'request.temperature must be in [0, 2]')
+    assert(
+      request.temperature >= 0 && request.temperature <= 2,
+      'request.temperature must be in [0, 2]'
+    )
   }
 }
 
@@ -382,7 +450,11 @@ export function createReliableClient(config: ReliableClientConfig): ReliableClie
   let nextCallId = 1
 
   const attemptTimeoutMsOf = (deployment: ResolvedDeployment, options: CallOptions): number => {
-    const base = options.attemptTimeoutMs ?? deployment.timeoutMs ?? policies.attemptTimeoutMs ?? DEFAULT_ATTEMPT_TIMEOUT_MS
+    const base =
+      options.attemptTimeoutMs ??
+      deployment.timeoutMs ??
+      policies.attemptTimeoutMs ??
+      DEFAULT_ATTEMPT_TIMEOUT_MS
     return base
   }
 
@@ -402,7 +474,10 @@ export function createReliableClient(config: ReliableClientConfig): ReliableClie
     const timeoutMs = attemptTimeoutMsOf(deployment, options)
     const remaining = deadlineEnd === null ? Number.POSITIVE_INFINITY : deadlineEnd - time.now()
     if (remaining <= 0) {
-      throw new TimeoutError('deadline', `call deadline exceeded before attempt on "${deployment.id}"`)
+      throw new TimeoutError(
+        'deadline',
+        `call deadline exceeded before attempt on "${deployment.id}"`
+      )
     }
     const attemptTimeoutMs = Math.min(timeoutMs, remaining)
     return limiter.run(
@@ -464,7 +539,8 @@ export function createReliableClient(config: ReliableClientConfig): ReliableClie
     const callId = options.callId ?? `call-${nextCallId++}`
     const startedAt = time.now()
     const deadlineMs = options.deadlineMs ?? retryPolicy.deadlineMs
-    const deadlineEnd = deadlineMs !== null && deadlineMs !== undefined ? startedAt + deadlineMs : null
+    const deadlineEnd =
+      deadlineMs !== null && deadlineMs !== undefined ? startedAt + deadlineMs : null
     const idempotency = options.idempotency ?? 'unknown'
     const failures: DeploymentFailure[] = []
     const attemptsByDeployment = new Map<string, number>()
@@ -508,7 +584,11 @@ export function createReliableClient(config: ReliableClientConfig): ReliableClie
             ...available.map((d) =>
               d.cost === null
                 ? 0
-                : estimateCostUnits(d.cost, options.estimatedInputTokens, options.estimatedOutputTokens)
+                : estimateCostUnits(
+                    d.cost,
+                    options.estimatedInputTokens,
+                    options.estimatedOutputTokens
+                  )
             )
           )
           if (!costBudget.canAfford(cheapest)) {
@@ -645,7 +725,12 @@ export function createReliableClient(config: ReliableClientConfig): ReliableClie
         attemptsByDeployment.set(deployment.id, (attemptsByDeployment.get(deployment.id) ?? 0) + 1)
         const attemptStartedAt = time.now()
         try {
-          const { result, executionMs } = await runAttempt(deployment, request, options, deadlineEnd)
+          const { result, executionMs } = await runAttempt(
+            deployment,
+            request,
+            options,
+            deadlineEnd
+          )
           breaker.onSuccess()
           router.recordLatency(deployment.id, executionMs)
           let costUnits: number | undefined
@@ -695,7 +780,8 @@ export function createReliableClient(config: ReliableClientConfig): ReliableClie
           }
 
           const isQueueFailure =
-            err instanceof QueueOverflowError || (err instanceof TimeoutError && err.scope === 'queue')
+            err instanceof QueueOverflowError ||
+            (err instanceof TimeoutError && err.scope === 'queue')
           if (isQueueFailure) {
             // The request never reached the provider: fail over without the
             // idempotency gate, retry budget, or backoff delay.
@@ -778,14 +864,24 @@ export function createReliableClient(config: ReliableClientConfig): ReliableClie
           ? null
           : (() => {
               const s = costBudget.snapshot()
-              return { windowStart: s.windowStart, windowMs: s.windowMs, limitUnits: s.limitUnits, spentUnits: s.spentUnits }
+              return {
+                windowStart: s.windowStart,
+                windowMs: s.windowMs,
+                limitUnits: s.limitUnits,
+                spentUnits: s.spentUnits,
+              }
             })(),
       retry:
         retryBudget === null
           ? null
           : (() => {
               const s = retryBudget.snapshot()
-              return { windowStart: s.windowStart, windowMs: s.windowMs, maxRetries: s.maxRetries, used: s.used }
+              return {
+                windowStart: s.windowStart,
+                windowMs: s.windowMs,
+                maxRetries: s.maxRetries,
+                used: s.used,
+              }
             })(),
     }),
     close: () => {

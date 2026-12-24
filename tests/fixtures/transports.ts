@@ -20,7 +20,10 @@ export type Responder = (
 
 /** Build a minimal Response-shaped object. */
 export function toResponse(scripted: ScriptedResponse): TransportResponse {
-  const headers: Record<string, string> = { 'content-type': 'application/json', ...scripted.headers }
+  const headers: Record<string, string> = {
+    'content-type': 'application/json',
+    ...scripted.headers,
+  }
   return {
     status: scripted.status,
     ok: scripted.status >= 200 && scripted.status < 300,
@@ -34,7 +37,9 @@ export function toResponse(scripted: ScriptedResponse): TransportResponse {
  * order against the request URL; each responder receives a per-URL call
  * counter for sequencing ("first call fails, second succeeds").
  */
-export function scriptedTransport(...responders: Array<{ match: string; respond: Responder }>): Transport {
+export function scriptedTransport(
+  ...responders: Array<{ match: string; respond: Responder }>
+): Transport {
   const counters = new Map<string, number>()
   return async (request: TransportRequest): Promise<TransportResponse> => {
     for (const responder of responders) {
@@ -44,7 +49,10 @@ export function scriptedTransport(...responders: Array<{ match: string; respond:
         return toResponse(await responder.respond(request, index))
       }
     }
-    return toResponse({ status: 599, body: JSON.stringify({ error: `no responder matched ${request.url}` }) })
+    return toResponse({
+      status: 599,
+      body: JSON.stringify({ error: `no responder matched ${request.url}` }),
+    })
   }
 }
 
@@ -59,7 +67,10 @@ export function sequence(...responses: ScriptedResponse[]): Responder {
 }
 
 /** OpenAI-compatible success payload. */
-export function openAiText(text: string, usage?: { input?: number; output?: number }): ScriptedResponse {
+export function openAiText(
+  text: string,
+  usage?: { input?: number; output?: number }
+): ScriptedResponse {
   return {
     status: 200,
     body: JSON.stringify({
@@ -79,7 +90,10 @@ export function openAiText(text: string, usage?: { input?: number; output?: numb
 }
 
 /** Anthropic messages success payload. */
-export function anthropicText(text: string, usage?: { input?: number; output?: number }): ScriptedResponse {
+export function anthropicText(
+  text: string,
+  usage?: { input?: number; output?: number }
+): ScriptedResponse {
   return {
     status: 200,
     body: JSON.stringify({
@@ -98,7 +112,10 @@ export function anthropicText(text: string, usage?: { input?: number; output?: n
 }
 
 /** Gemini generateContent success payload. */
-export function geminiText(text: string, usage?: { input?: number; output?: number }): ScriptedResponse {
+export function geminiText(
+  text: string,
+  usage?: { input?: number; output?: number }
+): ScriptedResponse {
   return {
     status: 200,
     body: JSON.stringify({
@@ -122,7 +139,11 @@ export function geminiText(text: string, usage?: { input?: number; output?: numb
 }
 
 /** HTTP error payload in a generic provider error shape. */
-export function providerError(status: number, message: string, headers?: Record<string, string>): ScriptedResponse {
+export function providerError(
+  status: number,
+  message: string,
+  headers?: Record<string, string>
+): ScriptedResponse {
   return { status, body: JSON.stringify({ error: { message, type: 'api_error' } }), headers }
 }
 

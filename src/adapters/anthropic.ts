@@ -14,7 +14,7 @@
 import { ProviderProtocolError } from '../core/errors.js'
 import { httpErrorFromResponse, parseJsonBody, postJson } from './http.js'
 import { fetchTransport } from './transport.js'
-import type { AdapterOptions, AdapterResult, ProviderAdapter } from './types.js'
+import type { AdapterOptions, ProviderAdapter } from './types.js'
 import { joinUrl } from './types.js'
 import type { ClassificationOptions } from './http.js'
 

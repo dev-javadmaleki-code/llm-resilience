@@ -49,17 +49,19 @@ What production traffic needs is a **pipeline** that treats these failure classe
 
 ## Features
 
-| Capability                                            | Where                                         |
-| ----------------------------------------------------- | --------------------------------------------- |
-| Model → provider-chain routing with wildcard fallback | `Router`                                      |
-| Exponential backoff, jitter, custom retry predicates  | `withRetry`, `RetryPolicy`                    |
-| Per-provider circuit breakers (closed/open/half-open) | `CircuitBreaker`                              |
-| FIFO counting semaphore + token-bucket rate limiter   | `Semaphore`, `RateLimiter`                    |
-| Timeouts with always-cleared timers                   | `withTimeout`, `TimeoutError`                 |
-| Health-aware failover across the provider chain       | `ResilientClient`                             |
-| Attempt telemetry on results and errors               | `Attempt`, `error.telemetry`                  |
-| HTTP status → error code classification               | `classifyHttpStatus`, `ProviderError`         |
-| `AbortSignal` cancellation at every stage             | `withRetry`, `withTimeout`, `ResilientClient` |
+| Capability                                                                    | Where                                                                  |
+| ----------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| One reliable chat call: routing, retries, breakers, queues, budgets, failover | `createReliableClient`                                                 |
+| Fetch adapters for OpenAI-compatible / Anthropic / Gemini                     | `createOpenAIAdapter`, `createAnthropicAdapter`, `createGeminiAdapter` |
+| Model → provider-chain routing with wildcard fallback                         | `Router`                                                               |
+| Exponential backoff, jitter, custom retry predicates                          | `withRetry`, `RetryPolicy`                                             |
+| Per-provider circuit breakers (closed/open/half-open)                         | `CircuitBreaker`                                                       |
+| FIFO counting semaphore + token-bucket rate limiter                           | `Semaphore`, `RateLimiter`                                             |
+| Timeouts with always-cleared timers                                           | `withTimeout`, `TimeoutError`                                          |
+| Health-aware failover across the provider chain                               | `ResilientClient`                                                      |
+| Attempt telemetry on results and errors                                       | `Attempt`, `error.telemetry`                                           |
+| HTTP status → error code classification                                       | `classifyHttpStatus`, `ProviderError`                                  |
+| `AbortSignal` cancellation at every stage                                     | `withRetry`, `withTimeout`, `ResilientClient`                          |
 
 ## Installation
 
@@ -448,16 +450,16 @@ Current `v8` coverage across `src/`:
 
 | Metric     | Percentage |
 | ---------- | ---------- |
-| Statements | 99.7%      |
-| Branches   | 98.4%      |
-| Functions  | 100%       |
-| Lines      | 99.7%      |
+| Statements | 93.9%      |
+| Branches   | 87.3%      |
+| Functions  | 96.1%      |
+| Lines      | 94.9%      |
 
 The only deliberately uncovered line is a defensive guard in the client's provider loop (an abort check that cancellation always reaches earlier, through the timeout race).
 
 ## Integrating real SDKs
 
-The library ships no adapters on purpose — providers are a one-method interface, and every SDK wraps in a few lines. A `fetch`-based OpenAI-compatible adapter:
+The reliable client ships fetch-based adapters for OpenAI-compatible, Anthropic and Gemini chat APIs (`createOpenAIAdapter`, `createAnthropicAdapter`, `createGeminiAdapter`), all built on the injectable `Transport` interface — pass `transport` in tests to stay offline. The low-level pipeline stays provider-agnostic on purpose: providers are a one-method interface, and every SDK wraps in a few lines. A `fetch`-based OpenAI-compatible adapter:
 
 ```ts
 import { classifyHttpStatus, ProviderError } from 'llm-resilience'

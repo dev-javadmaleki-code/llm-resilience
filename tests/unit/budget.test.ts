@@ -5,7 +5,10 @@ import type { TimeSource } from '../../src/index.js'
 /** Manual clock: tests control time explicitly for window logic. */
 const manualTime = (start: number): { time: TimeSource; set: (now: number) => void } => {
   let clock = start
-  return { time: { now: () => clock, sleep: async () => {}, setTimeout: () => () => {} }, set: (now) => (clock = now) }
+  return {
+    time: { now: () => clock, sleep: async () => {}, setTimeout: () => () => {} },
+    set: (now) => (clock = now),
+  }
 }
 
 describe('CostBudget', () => {
