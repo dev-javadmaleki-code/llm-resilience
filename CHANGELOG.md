@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Property-based tests (fast-check, 6 invariants) for the circuit breaker
+  state machine: never opens below minimumThroughput, sustained failures
+  always open it, cooldown/half-open probe admission, probe success closes
+  and failure re-opens, probe cap, and wouldAllow purity — driven by
+  generated failure sequences over a fake clock.
+- Contract tests (7 cases) for the public API surface: exports, config
+  validation, retry/jitter/HTTP-classification/Retry-After helper
+  contracts, structured error metadata.
+- Runnable offline examples/ (quick-start: two deployments, scripted
+  transport, 500 → failover to the backup with routing telemetry).
+
+### Added
+
 - Optional LangChain.js adapter (`llm-resilience/langchain` subpath export):
   `ReliableChatModel` extends `SimpleChatModel` from `@langchain/core` 1.x —
   every `invoke`/`batch` call runs through the reliable client (failover,

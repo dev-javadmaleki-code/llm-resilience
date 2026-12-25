@@ -6,15 +6,15 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['benchmarks/**/*.mjs'],
+    files: ['benchmarks/**/*.mjs', 'examples/**/*.mjs'],
     languageOptions: {
-      globals: { console: 'readonly', process: 'readonly' },
+      globals: { console: 'readonly', process: 'readonly', Response: 'readonly' },
     },
   },
   {
     files: ['benchmarks/**/*.mjs', 'examples/**/*.mjs'],
     languageOptions: {
-      globals: { console: 'readonly', process: 'readonly' },
+      globals: { console: 'readonly', process: 'readonly', Response: 'readonly' },
     },
   },
   {
