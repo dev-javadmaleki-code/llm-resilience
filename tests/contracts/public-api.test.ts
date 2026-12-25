@@ -57,7 +57,10 @@ describe('public API surface', () => {
         validateClientConfig({ ...MINIMAL_CONFIG, deployments: [{ ...base, id: '' }] })
       ).toThrow()
       expect(() =>
-        validateClientConfig({ ...MINIMAL_CONFIG, deployments: [{ ...base, baseUrl: 'ftp://nope' }] })
+        validateClientConfig({
+          ...MINIMAL_CONFIG,
+          deployments: [{ ...base, baseUrl: 'ftp://nope' }],
+        })
       ).toThrow()
     }
   })
