@@ -5,7 +5,7 @@
 [![CI](https://github.com/dev-javadmaleki-code/llm-resilience/actions/workflows/ci.yml/badge.svg)](https://github.com/dev-javadmaleki-code/llm-resilience/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-> Part of the [ai-engineering-portfolio](https://github.com/dev-javadmaleki-code/ai-engineering-portfolio) collection.
+> Part of the [llm-infra-stack](https://github.com/dev-javadmaleki-code/llm-infra-stack) collection.
 
 `llm-resilience` wraps any LLM provider (OpenAI, Anthropic, Gemini, an OpenAI-compatible gateway, or your own test doubles) in one failover pipeline: model routing, exponential-backoff retries with jitter, per-provider circuit breakers, bounded concurrency, request timeouts and `AbortSignal` cancellation. Every call returns its full attempt telemetry, so you can see exactly which provider answered, how many attempts it took and why each failure happened.
 
